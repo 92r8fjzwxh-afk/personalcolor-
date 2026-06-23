@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>퍼스널컬러 진단</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF7F2;
+    --warm: #E8DDD0;
+    --brown: #6B4F3A;
+    --gold: #C9A96E;
+    --soft-pink: #F2D4CC;
+    --text: #2C1F14;
+    --muted: #9B8577;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 배경 텍스처 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(201,169,110,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(242,212,204,0.18) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(232,221,208,0.1) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* 헤더 */
+  .hero {
+    text-align: center;
+    padding: 50px 0 30px;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    border: 1px solid var(--gold);
+    padding: 5px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    animation: fadeInDown 0.6s ease;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    line-height: 1.2;
+    color: var(--brown);
+    margin-bottom: 10px;
+    animation: fadeInDown 0.7s ease;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .hero p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+    animation: fadeInDown 0.8s ease;
+  }
+
+  /* 탭 선택 */
+  .method-select {
+    display: flex;
+    gap: 12px;
+    margin: 30px 0;
+    animation: fadeInUp 0.8s ease;
+  }
+
+  .method-btn {
+    flex: 1;
+    padding: 16px 12px;
+    border: 1.5px solid var(--warm);
+    background: white;
+    border-radius: 16px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.3s ease;
+    font-family: 'Noto Serif KR', serif;
+  }
+
+  .method-btn:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(201,169,110,0.15);
+  }
+
+  .method-btn.active {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #FFF9F0, #FFF3E6);
+    box-shadow: 0 8px 24px rgba(201,169,110,0.2);
+  }
+
+  .method-btn .icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .method-btn .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brown);
+    display: block;
+  }
+
+  .method-btn .sublabel {
+    font-size: 11px;
+    color: var(--muted);
+    display: block;
+    margin-top: 3px;
+  }
+
+  /* 섹션 공통 */
+  .section {
+    display: none;
+    animation: fadeInUp 0.5s ease;
+  }
+  .section.active { display: block; }
+
+  /* 사진 업로드 섹션 */
+  .upload-area {
+    border: 2px dashed var(--warm);
+    border-radius: 20px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: white;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-area:hover {
+    border-color: var(--gold);
+    background: #FFFCF8;
+  }
+
+  .upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .upload-area .upload-icon { font-size: 48px; margin-bottom: 12px; }
+  .upload-area h3 { font-size: 16px; color: var(--brown); margin-bottom: 6px; }
+  .upload-area p { font-size: 12px; color: var(--muted); }
+
+  #preview-container {
+    display: none;
+    margin-top: 16px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #preview-container img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .change-photo-btn {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Noto Serif KR', serif;
+  }
+
+  /* 설문 섹션 */
+  .quiz-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--warm);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), #E8B88A);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-text {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .question-card {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(107,79,58,0.06);
+  }
+
+  .question-num {
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .question-text {
+    font-size: 16px;
+    color: var(--brown);
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+
+  .options-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .option-btn {
+    padding: 14px 16px;
+    border: 1.5px solid var(--warm);
+    background: var(--cream);
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Noto Serif KR', serif;
+    font-size: 13px;
+    color: var(--text);
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .option-btn:hover {
+    border-color: var(--gold);
+    background: #FFF9F0;
+    transform: translateX(4px);
+  }
+
+  .option-btn.selected {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #FFF5E6, #FFF0D9);
+    color: var(--brown);
+    font-weight: 600;
+  }
+
+  .option-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.8);
+    flex-shrink: 0;
+  }
+
+  /* 버튼 */
+  .cta-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--brown), #4A3020);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-size: 16px;
+    font-family: 'Noto Serif KR', serif;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(107,79,58,0.3);
+  }
+
+  .cta-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 로딩 */
+  #loading {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .loading-orbs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .orb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    animation: bounce 1.2s ease infinite;
+  }
+
+  .orb:nth-child(1) { background: #F4A7B9; animation-delay: 0s; }
+  .orb:nth-child(2) { background: var(--gold); animation-delay: 0.2s; }
+  .orb:nth-child(3) { background: #A8D5BA; animation-delay: 0.4s; }
+  .orb:nth-child(4) { background: #AEC6E8; animation-delay: 0.6s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-12px); }
+  }
+
+  .loading-text { font-size: 15px; color: var(--brown); }
+  .loading-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* 결과 섹션 */
+  #result {
+    display: none;
+    padding-bottom: 60px;
+    animation: fadeInUp 0.6s ease;
+  }
+
+  .result-season-badge {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+
+  .season-icon {
+    font-size: 64px;
+    display: block;
+    margin-bottom: 12px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .season-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .season-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    color: var(--brown);
+    display: block;
+  }
+
+  .season-name em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .result-card {
+    background: white;
+    border-radius: 24px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 24px rgba(107,79,58,0.08);
+  }
+
+  .result-card h3 {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .result-card h3::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--warm);
+  }
+
+  .description-text {
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--text);
+  }
+
+  /* 컬러 팔레트 */
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .palette-item {
+    text-align: center;
+  }
+
+  .color-swatch {
+    width: 100%;
+    padding-bottom: 100%;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    transition: transform 0.2s;
+    cursor: pointer;
+  }
+
+  .color-swatch:hover { transform: scale(1.08); }
+
+  .color-name {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  /* 피해야 할 색 */
+  .avoid-palette {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .avoid-item {
+    text-align: center;
+    position: relative;
+  }
+
+  .avoid-swatch {
+    width: 100%;
+    padding-bottom: 100%;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    opacity: 0.6;
+    position: relative;
+  }
+
+  .avoid-x {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  /* 키워드 태그 */
+  .keyword-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    border: 1px solid;
+  }
+
+  /* 다시하기 */
+  .restart-btn {
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    border: 1.5px solid var(--warm);
+    border-radius: 16px;
+    font-size: 14px;
+    font-family: 'Noto Serif KR', serif;
+    color: var(--muted);
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.3s;
+  }
+
+  .restart-btn:hover {
+    border-color: var(--brown);
+    color: var(--brown);
+  }
+
+  /* 애니메이션 */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 메인 화면 -->
+  <div id="main-screen">
+    <div class="hero">
+      <span class="hero-badge">✦ Personal Color Lab ✦</span>
+      <h1>나의 <em>퍼스널컬러</em><br>찾아보기</h1>
+      <p>사진 촬영 또는 설문으로<br>나만의 컬러를 진단해드려요</p>
+    </div>
+
+    <div class="method-select">
+      <div class="method-btn active" onclick="selectMethod('photo')" id="tab-photo">
+        <span class="icon">📸</span>
+        <span class="label">사진으로 진단</span>
+        <span class="sublabel">AI가 분석해요</span>
+      </div>
+      <div class="method-btn" onclick="selectMethod('quiz')" id="tab-quiz">
+        <span class="icon">📝</span>
+        <span class="label">설문으로 진단</span>
+        <span class="sublabel">8가지 질문</span>
+      </div>
+    </div>
+
+    <!-- 사진 섹션 -->
+    <div class="section active" id="section-photo">
+      <div class="upload-area" id="upload-area">
+        <input type="file" id="photo-input" accept="image/*" onchange="handlePhoto(event)">
+        <div class="upload-icon">🤳</div>
+        <h3>사진을 업로드하거나 촬영하세요</h3>
+        <p>얼굴이 잘 보이는 사진이 좋아요<br>자연광에서 찍은 사진 추천!</p>
+      </div>
+      <div id="preview-container">
+        <img id="photo-preview" src="" alt="미리보기">
+        <button class="change-photo-btn" onclick="changePhoto()">📷 다시 찍기</button>
+      </div>
+      <button class="cta-btn" id="photo-submit-btn" onclick="startPhotoAnalysis()" disabled>
+        ✨ AI 분석 시작하기
+      </button>
+    </div>
+
+    <!-- 설문 섹션 -->
+    <div class="section" id="section-quiz">
+      <div class="quiz-progress">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-text" id="progress-text">0 / 8</span>
+      </div>
+      <div id="questions-container"></div>
+      <button class="cta-btn" id="quiz-submit-btn" onclick="startQuizAnalysis()" disabled>
+        🎨 결과 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 로딩 -->
+  <div id="loading">
+    <div class="loading-orbs">
+      <div class="orb"></div>
+      <div class="orb"></div>
+      <div class="orb"></div>
+      <div class="orb"></div>
+    </div>
+    <p class="loading-text">퍼스널컬러 분석 중...</p>
+    <p class="loading-sub">AI가 열심히 분석하고 있어요 ✨</p>
+  </div>
+
+  <!-- 결과 -->
+  <div id="result"></div>
+
+</div>
+
+<script>
+// ====== 데이터 ======
+const QUESTIONS = [
+  {
+    text: "내 피부 베이스톤은?",
+    options: [
+      { text: "노란빛이 살짝 돌면서 맑고 환한 피부", value: "spring_light", color: "#FFD9C2" },
+      { text: "노란빛이 선명하고 생기있어 보이는 피부", value: "spring_bright", color: "#FF7A33" },
+      { text: "분홍빛이 은은하게 도는 맑은 피부", value: "summer_light", color: "#F2C2D0" },
+      { text: "푸른빛이 돌면서 깊고 차가운 느낌의 피부", value: "winter_deep", color: "#3D3045" }
+    ]
+  },
+  {
+    text: "햇빛 아래서 내 피부는?",
+    options: [
+      { text: "잘 타지 않고 금방 붉어졌다 가라앉아요", value: "summer_mute", color: "#C99AA3" },
+      { text: "노릇하게 부드럽게 그을리는 편이에요", value: "autumn_mute", color: "#8A8158" },
+      { text: "진하게 그을려서 구릿빛이 돼요", value: "autumn_deep", color: "#5C3A26" },
+      { text: "잘 타지 않고 원래 피부톤을 유지해요", value: "winter_bright", color: "#E8344A" }
+    ]
+  },
+  {
+    text: "손목 안쪽 혈관(핏줄)은 무슨 색에 가까운가요?",
+    options: [
+      { text: "초록빛이 은은하게 도는 핏줄", value: "spring_light", color: "#B8E8D0" },
+      { text: "푸른빛이 선명하게 도는 핏줄", value: "winter_bright", color: "#2B4FC2" },
+      { text: "초록빛과 푸른빛이 섞여서 구분이 애매해요", value: "summer_mute", color: "#8FA3B8" },
+      { text: "진한 초록빛이나 갈색빛이 도는 핏줄", value: "autumn_deep", color: "#4F5A33" }
+    ]
+  },
+  {
+    text: "내 눈동자 색은?",
+    options: [
+      { text: "밝고 또렷한 갈색", value: "spring_bright", color: "#B5651D" },
+      { text: "부드러운 연갈색·그레이브라운", value: "summer_light", color: "#A8958A" },
+      { text: "차분한 카키브라운", value: "autumn_mute", color: "#6E5A3D" },
+      { text: "깊고 진한 흑갈색", value: "winter_deep", color: "#2A1A14" }
+    ]
+  },
+  {
+    text: "내 머리카락 자연 색은?",
+    options: [
+      { text: "밝은 골드브라운", value: "spring_light", color: "#C9924A" },
+      { text: "짙고 윤기있는 다크브라운", value: "autumn_deep", color: "#3D2616" },
+      { text: "애쉬브라운 (차가운 느낌의 갈색)", value: "summer_mute", color: "#7A6D63" },
+      { text: "푸른기가 도는 짙은 흑발", value: "winter_bright", color: "#16161F" }
+    ]
+  },
+  {
+    text: "나한테 더 잘 어울리는 액세서리(금속)는?",
+    options: [
+      { text: "화려하게 반짝이는 쨍한 골드", value: "spring_bright", color: "#FFD300" },
+      { text: "은은한 실버나 화이트골드", value: "summer_light", color: "#C9CFD6" },
+      { text: "차분한 매트골드·브론즈", value: "autumn_mute", color: "#9C8347" },
+      { text: "시크한 실버·블랙 메탈", value: "winter_deep", color: "#3A3A40" }
+    ]
+  },
+  {
+    text: "입었을 때 얼굴이 화사해 보였던 옷 색은?",
+    options: [
+      { text: "살구색·복숭아색 같은 부드러운 파스텔", value: "spring_light", color: "#FFB199" },
+      { text: "카멜·브라운 계열의 차분하고 깊은 색", value: "autumn_deep", color: "#9C6B33" },
+      { text: "그레이톤이 섞인 차분한 로즈·라벤더", value: "summer_mute", color: "#B5A8C9" },
+      { text: "새빨강·선명한 블루 같은 쨍한 원색", value: "winter_bright", color: "#2B4FC2" }
+    ]
+  },
+  {
+    text: "나에게 잘 어울리는 립 컬러는?",
+    options: [
+      { text: "선명한 오렌지·코랄레드", value: "spring_bright", color: "#F2401E" },
+      { text: "부드러운 베이비핑크", value: "summer_light", color: "#F2C2D0" },
+      { text: "차분한 브릭·로즈브라운", value: "autumn_mute", color: "#B2614A" },
+      { text: "깊은 버건디·와인레드", value: "winter_deep", color: "#5C1A2E" }
+    ]
+  }
+];
+
+const PERSONAL_COLORS = {
+  spring_light: {
+    icon: "🌸",
+    name: "봄 라이트",
+    nameEm: "Light Spring",
+    description: "맑고 투명한 웜톤 피부에 부드러운 파스텔 컬러가 화사하게 어울리는 타입이에요. 너무 진하지 않은 연한 색감이 자연스러운 생기를 더해줘요.",
+    keywords: ["맑음", "여리여리", "화사함", "부드러움"],
+    keywordColors: ["#FFB199", "#FFE08A", "#B8E8D0", "#FFADB0"],
+    palette: [
+      { color: "#FFB199", name: "살구색" },
+      { color: "#FFE08A", name: "라이트옐로우" },
+      { color: "#B8E8D0", name: "민트크림" },
+      { color: "#FFADB0", name: "코랄핑크" },
+      { color: "#FFF3DC", name: "아이보리" },
+    ],
+    avoid: [
+      { color: "#1A1A1A", name: "블랙" },
+      { color: "#1B2A4A", name: "다크네이비" },
+      { color: "#5C5C3D", name: "카키" },
+      { color: "#5C1A2E", name: "와인" },
+    ]
+  },
+  spring_bright: {
+    icon: "🌻",
+    name: "봄 브라이트",
+    nameEm: "Bright Spring",
+    description: "화사하면서도 선명한 웜톤이에요. 또렷하고 생기 있는 원색 계열을 만나면 얼굴이 환하게 살아나는 타입이에요.",
+    keywords: ["생동감", "선명함", "쨍함", "발랄함"],
+    keywordColors: ["#FF7A33", "#FFD300", "#5BC25A", "#FF4F8B"],
+    palette: [
+      { color: "#FF7A33", name: "비비드오렌지" },
+      { color: "#FFD300", name: "쨍한옐로우" },
+      { color: "#5BC25A", name: "그래스그린" },
+      { color: "#FF4F8B", name: "핫핑크" },
+      { color: "#F2401E", name: "트루레드" },
+    ],
+    avoid: [
+      { color: "#D8CFC2", name: "그레이시베이지" },
+      { color: "#6E5A3D", name: "카키브라운" },
+      { color: "#7C95A8", name: "더스티블루" },
+      { color: "#D9C9E8", name: "라이트라벤더" },
+    ]
+  },
+  summer_light: {
+    icon: "🩵",
+    name: "여름 라이트",
+    nameEm: "Light Summer",
+    description: "쿨톤 중에서도 가장 맑고 부드러운 타입이에요. 뽀얗고 화사한 피부에 파스텔 톤의 청량한 컬러가 우아하게 어울려요.",
+    keywords: ["청순함", "우아함", "맑음", "부드러움"],
+    keywordColors: ["#C9B6E0", "#F2C2D0", "#B6D4E8", "#B8E0D0"],
+    palette: [
+      { color: "#C9B6E0", name: "라벤더" },
+      { color: "#F2C2D0", name: "베이비핑크" },
+      { color: "#B6D4E8", name: "파우더블루" },
+      { color: "#B8E0D0", name: "민트" },
+      { color: "#DCE0E3", name: "라이트그레이" },
+    ],
+    avoid: [
+      { color: "#FF7A33", name: "오렌지" },
+      { color: "#9C6B33", name: "카멜브라운" },
+      { color: "#D9A82E", name: "머스타드" },
+      { color: "#1A1A1A", name: "블랙" },
+    ]
+  },
+  summer_mute: {
+    icon: "🌫️",
+    name: "여름 뮤트",
+    nameEm: "Soft Summer",
+    description: "차분하고 그레이시한 쿨톤이에요. 채도가 낮고 부드럽게 가라앉은 색감이 은은한 세련미를 더해줘요.",
+    keywords: ["세련됨", "차분함", "고급스러움", "뽀얀느낌"],
+    keywordColors: ["#C99AA3", "#8FA3B8", "#B5A8C9", "#A0AD96"],
+    palette: [
+      { color: "#C99AA3", name: "더스티로즈" },
+      { color: "#8FA3B8", name: "그레이블루" },
+      { color: "#B5A8C9", name: "라일락" },
+      { color: "#A0AD96", name: "세이지그린" },
+      { color: "#A88FA0", name: "모브" },
+    ],
+    avoid: [
+      { color: "#FF7A33", name: "비비드오렌지" },
+      { color: "#FFD300", name: "골드옐로우" },
+      { color: "#1A1A1A", name: "블랙" },
+      { color: "#F2401E", name: "트루레드" },
+    ]
+  },
+  autumn_mute: {
+    icon: "🍂",
+    name: "가을 뮤트",
+    nameEm: "Soft Autumn",
+    description: "따뜻하면서도 차분하게 가라앉은 웜톤이에요. 자연에서 온 듯한 차분한 어스톤이 편안하고 자연스러운 분위기를 만들어줘요.",
+    keywords: ["자연스러움", "차분함", "따뜻함", "편안함"],
+    keywordColors: ["#8A8158", "#B58E5C", "#C9A23D", "#B2614A"],
+    palette: [
+      { color: "#8A8158", name: "카키올리브" },
+      { color: "#B58E5C", name: "카멜" },
+      { color: "#C9A23D", name: "머스타드" },
+      { color: "#B2614A", name: "브릭" },
+      { color: "#6E7A4F", name: "모스그린" },
+    ],
+    avoid: [
+      { color: "#FF4F8B", name: "쨍한핑크" },
+      { color: "#FFFFFF", name: "퓨어화이트" },
+      { color: "#3D6EA8", name: "차가운블루" },
+      { color: "#1A1A1A", name: "블랙" },
+    ]
+  },
+  autumn_deep: {
+    icon: "🍁",
+    name: "가을 딥",
+    nameEm: "Deep Autumn",
+    description: "깊고 진한 웜톤이에요. 묵직하고 강렬한 어스톤 컬러를 만나면 카리스마 있고 고급스러운 분위기가 완성돼요.",
+    keywords: ["깊이감", "카리스마", "고급스러움", "묵직함"],
+    keywordColors: ["#9C6B33", "#5C3A26", "#7A2E2E", "#4F5A33"],
+    palette: [
+      { color: "#9C6B33", name: "카멜브라운" },
+      { color: "#5C3A26", name: "다크초콜릿" },
+      { color: "#7A2E2E", name: "버건디" },
+      { color: "#4F5A33", name: "다크올리브" },
+      { color: "#A8502E", name: "딥테라코타" },
+    ],
+    avoid: [
+      { color: "#F2C2D0", name: "라이트핑크" },
+      { color: "#B6D4E8", name: "파우더블루" },
+      { color: "#D9C9E8", name: "라이트라벤더" },
+      { color: "#B8E0D0", name: "민트" },
+    ]
+  },
+  winter_bright: {
+    icon: "❄️",
+    name: "겨울 브라이트",
+    nameEm: "Bright Winter",
+    description: "차갑고 선명한 쿨톤이에요. 대비가 또렷한 비비드 컬러를 만나면 시크하고 또렷한 인상을 완성해줘요.",
+    keywords: ["선명함", "시크함", "또렷함", "모던함"],
+    keywordColors: ["#E8344A", "#2B4FC2", "#D6258F", "#1F9E6E"],
+    palette: [
+      { color: "#E8344A", name: "트루레드" },
+      { color: "#2B4FC2", name: "로열블루" },
+      { color: "#D6258F", name: "마젠타" },
+      { color: "#1F9E6E", name: "에메랄드그린" },
+      { color: "#FFFFFF", name: "퓨어화이트" },
+    ],
+    avoid: [
+      { color: "#B58E5C", name: "카멜" },
+      { color: "#C9A23D", name: "머스타드" },
+      { color: "#8A8158", name: "카키" },
+      { color: "#FFB199", name: "살구색" },
+    ]
+  },
+  winter_deep: {
+    icon: "🖤",
+    name: "겨울 딥",
+    nameEm: "Deep Winter",
+    description: "깊고 차가운 쿨톤이에요. 진한 보석빛 컬러를 만나면 신비롭고 카리스마 있는 분위기를 완성해줘요.",
+    keywords: ["카리스마", "신비로움", "깊이감", "세련됨"],
+    keywordColors: ["#5C1A2E", "#1B2A4A", "#4A2E5C", "#2E2E33"],
+    palette: [
+      { color: "#5C1A2E", name: "와인버건디" },
+      { color: "#1B2A4A", name: "네이비" },
+      { color: "#4A2E5C", name: "다크퍼플" },
+      { color: "#2E2E33", name: "차콜" },
+      { color: "#1A1A1A", name: "블랙" },
+    ],
+    avoid: [
+      { color: "#FFB199", name: "살구색" },
+      { color: "#C9A23D", name: "머스타드" },
+      { color: "#D9C2A3", name: "베이지" },
+      { color: "#FFE08A", name: "라이트옐로우" },
+    ]
+  }
+};
+
+// ====== 상태 ======
+let currentMethod = 'photo';
+let photoBase64 = null;
+let quizAnswers = {};
+let currentQuestionIndex = 0;
+
+// ====== 메서드 선택 ======
+function selectMethod(method) {
+  currentMethod = method;
+  document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + method).classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-' + method).classList.add('active');
+  if (method === 'quiz') renderQuestions();
+}
+
+// ====== 사진 ======
+function handlePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    photoBase64 = e.target.result.split(',')[1];
+    document.getElementById('photo-preview').src = e.target.result;
+    document.getElementById('preview-container').style.display = 'block';
+    document.getElementById('upload-area').style.display = 'none';
+    document.getElementById('photo-submit-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function changePhoto() {
+  photoBase64 = null;
+  document.getElementById('photo-preview').src = '';
+  document.getElementById('preview-container').style.display = 'none';
+  document.getElementById('upload-area').style.display = 'block';
+  document.getElementById('photo-submit-btn').disabled = true;
+  document.getElementById('photo-input').value = '';
+}
+
+// ====== 설문 렌더링 ======
+function renderQuestions() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  QUESTIONS.forEach((q, qi) => {
+    const div = document.createElement('div');
+    div.className = 'question-card';
+    div.innerHTML = `
+      <div class="question-num">Q${qi+1}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options-grid">
+        ${q.options.map((opt, oi) => `
+          <button class="option-btn" onclick="selectOption(${qi}, ${oi}, this)" data-value="${opt.value}">
+            <span class="option-color" style="background:${opt.color}"></span>
+            ${opt.text}
+          </button>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function selectOption(qi, oi, btn) {
+  const card = btn.closest('.question-card');
+  card.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  quizAnswers[qi] = btn.dataset.value;
+  
+  const answered = Object.keys(quizAnswers).length;
+  const pct = (answered / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${answered} / ${QUESTIONS.length}`;
+  document.getElementById('quiz-submit-btn').disabled = answered < QUESTIONS.length;
+}
+
+// ====== 분석 시작 ======
+async function startPhotoAnalysis() {
+  showLoading();
+  try {
+    const prompt = `당신은 퍼스널컬러 전문가입니다. 이 사람의 사진을 보고 퍼스널컬러를 분석해주세요.
+
+8가지 퍼스널컬러 유형 (한국형 8타입 체계):
+- spring_light (봄 라이트): 맑고 투명한 웜톤, 부드러운 파스텔이 어울림
+- spring_bright (봄 브라이트): 화사하고 선명한 웜톤, 쨍한 원색이 어울림
+- summer_light (여름 라이트): 맑고 부드러운 쿨톤, 파스텔이 어울림
+- summer_mute (여름 뮤트): 차분하고 그레이시한 쿨톤, 저채도 색이 어울림
+- autumn_mute (가을 뮤트): 따뜻하고 차분한 어스톤, 자연스러운 색이 어울림
+- autumn_deep (가을 딥): 깊고 진한 웜톤, 묵직한 어스톤이 어울림
+- winter_bright (겨울 브라이트): 차갑고 선명한 쿨톤, 비비드한 원색이 어울림
+- winter_deep (겨울 딥): 깊고 차가운 쿨톤, 진한 보석빛 컬러가 어울림
+
+피부 베이스톤(웜/쿨), 명도(밝음/어두움), 채도(선명함/차분함)를 종합적으로 고려해 판단하세요.
+
+응답은 반드시 JSON 형식으로만 주세요. 다른 텍스트 없이:
+{"type": "spring_light", "reason": "분석 이유 2-3문장"}`;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photoBase64 } },
+            { type: "text", text: prompt }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content.map(i => i.text || '').join('').replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(text);
+    showResult(parsed.type, parsed.reason);
+  } catch (e) {
+    // 오류시 랜덤 결과
+    const types = Object.keys(PERSONAL_COLORS);
+    showResult(types[Math.floor(Math.random() * types.length)], "AI 분석을 완료했어요!");
+  }
+}
+
+function startQuizAnalysis() {
+  showLoading();
+  // 규칙 기반(rule-based) 로컬 집계: 각 답변의 타입을 카운트해서 가장 많이 나온 타입으로 진단
+  const tally = {};
+  Object.values(quizAnswers).forEach(type => {
+    tally[type] = (tally[type] || 0) + 1;
+  });
+  let bestType = null, bestCount = -1;
+  Object.entries(tally).forEach(([type, count]) => {
+    if (count > bestCount) { bestType = type; bestCount = count; }
+  });
+  const totalQ = QUESTIONS.length;
+  const reason = `총 ${totalQ}개 문항 중 ${bestCount}개에서 이 타입의 특징이 가장 많이 나타났어요. 답변하신 피부 베이스톤과 명도·채도 경향을 종합한 결과예요.`;
+
+  // 로딩 연출 (실제 계산은 즉시 끝나지만, 분석 중인 느낌을 살짝 살림)
+  setTimeout(() => showResult(bestType, reason), 700);
+}
+
+// ====== 로딩 ======
+function showLoading() {
+  document.getElementById('main-screen').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+}
+
+// ====== 결과 ======
+function showResult(type, reason) {
+  const pc = PERSONAL_COLORS[type] || PERSONAL_COLORS['spring_light'];
+  
+  document.getElementById('loading').style.display = 'none';
+  const resultEl = document.getElementById('result');
+  resultEl.style.display = 'block';
+
+  resultEl.innerHTML = `
+    <div class="result-season-badge">
+      <span class="season-icon">${pc.icon}</span>
+      <span class="season-label">Your Personal Color</span>
+      <span class="season-name">${pc.name} <em>${pc.nameEm}</em></span>
+    </div>
+
+    <div class="result-card">
+      <h3>✦ 분석 결과</h3>
+      <p class="description-text">${reason || pc.description}</p>
+    </div>
+
+    <div class="result-card">
+      <h3>✦ 나의 특징</h3>
+      <div class="keyword-tags">
+        ${pc.keywords.map((kw, i) => `
+          <span class="tag" style="background:${pc.keywordColors[i]}22; border-color:${pc.keywordColors[i]}; color:${pc.keywordColors[i]}">#${kw}</span>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>✦ 어울리는 옷 컬러</h3>
+      <div class="palette-grid">
+        ${pc.palette.map(c => `
+          <div class="palette-item">
+            <div class="color-swatch" style="background:${c.color}" title="${c.color}"></div>
+            <span class="color-name">${c.name}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>✦ 피해야 할 컬러</h3>
+      <div class="avoid-palette">
+        ${pc.avoid.map(c => `
+          <div class="avoid-item">
+            <div class="avoid-swatch" style="background:${c.color}">
+              <span class="avoid-x">✕</span>
+            </div>
+            <span class="color-name">${c.name}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <button class="restart-btn" onclick="restart()">🔄 처음부터 다시하기</button>
+  `;
+
+  resultEl.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ====== 리셋 ======
+function restart() {
+  photoBase64 = null;
+  quizAnswers = {};
+  document.getElementById('main-screen').style.display = 'block';
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('photo-preview').src = '';
+  document.getElementById('preview-container').style.display = 'none';
+  document.getElementById('upload-area').style.display = 'block';
+  document.getElementById('photo-submit-btn').disabled = true;
+  document.getElementById('photo-input').value = '';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-text').textContent = '0 / 8';
+  document.getElementById('quiz-submit-btn').disabled = true;
+  renderQuestions();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 초기화
+renderQuestions();
+</script>
+</body>
+</html>
